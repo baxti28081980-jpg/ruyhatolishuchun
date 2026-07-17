@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Кириш — Ички рўйхат реестри</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+:root{
+  --paper:#FAF6EE; --surface:#FFFFFF; --navy:#1E3752; --navy-dark:#132638;
+  --gold:#A6790A; --ink:#2B2B28; --ink-soft:#63625B; --line-strong:#CFC5A6; --brick:#8B4030;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+  background:var(--paper); font-family:'IBM Plex Sans',sans-serif; color:var(--ink); padding:1.5rem;
+}
+.card{
+  background:var(--surface); border:1px solid var(--line-strong); border-radius:14px;
+  padding:32px 28px; width:100%; max-width:380px;
+}
+h1{font-family:'Fraunces',serif; font-weight:600; font-size:19px; color:var(--navy-dark); margin:0 0 6px;}
+p.sub{font-size:12.5px; color:var(--ink-soft); margin:0 0 20px;}
+label{display:block; font-size:12px; color:var(--ink-soft); margin-bottom:6px; font-weight:500;}
+input[type=password]{
+  width:100%; font-size:14px; padding:10px 12px; border:1px solid var(--line-strong);
+  border-radius:8px; background:var(--paper); color:var(--ink); margin-bottom:14px;
+}
+button{
+  width:100%; font-family:'IBM Plex Sans',sans-serif; font-size:14px; font-weight:500;
+  padding:10px 14px; border-radius:8px; border:1px solid var(--navy); background:var(--navy);
+  color:#fff; cursor:pointer;
+}
+button:hover{background:var(--navy-dark);}
+.err{color:var(--brick); font-size:12.5px; margin-top:10px; min-height:16px;}
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Ички рўйхат реестри</h1>
+    <p class="sub">Давом этиш учун паролни киритинг</p>
+    <form id="loginForm">
+      <label for="password">Парол</label>
+      <input type="password" id="password" name="password" autofocus required>
+      <button type="submit">Кириш</button>
+      <div class="err" id="errMsg"></div>
+    </form>
+  </div>
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async function(e){
+      e.preventDefault();
+      var pass = document.getElementById('password').value;
+      var errEl = document.getElementById('errMsg');
+      errEl.textContent = '';
+      try{
+        var res = await fetch('/api/login', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ password: pass })
+        });
+        if(res.ok){
+          window.location.href = '/';
+        } else {
+          errEl.textContent = 'Парол нотўғри. Қайта уриниб кўринг.';
+        }
+      }catch(err){
+        errEl.textContent = 'Серверга уланиб бўлмади.';
+      }
+    });
+  </script>
+</body>
+</html>

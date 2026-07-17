@@ -247,80 +247,11 @@ table.reg-table tr:hover td{background:#FCFAF3;}
   .reg-field-row{grid-template-columns:1fr;}
   .reg-detail-grid{grid-template-columns:1fr;}
 }
-.lock-overlay{
-  position:fixed;inset:0;
-  background:var(--navy-dark);
-  display:flex;align-items:center;justify-content:center;
-  padding:1.5rem;
-  z-index:999;
-  font-family:'IBM Plex Sans',sans-serif;
-}
-.lock-card{
-  background:var(--paper);
-  border-radius:14px;
-  width:100%;max-width:380px;
-  padding:26px 26px 22px;
-  border:1px solid var(--line-strong);
-  box-shadow:0 10px 40px rgba(0,0,0,0.35);
-}
-.lock-card h2{
-  font-family:'Fraunces',serif;
-  font-size:19px;
-  color:var(--navy-dark);
-  margin:0 0 6px;
-}
-.lock-card .lock-sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:16px;line-height:1.5;}
-.lock-card .reg-field{margin-bottom:12px;}
-.lock-card .reg-field label{display:block;font-size:12px;color:var(--ink-soft);margin-bottom:4px;font-weight:500;}
-.lock-card input[type=password]{
-  width:100%;
-  font-family:'IBM Plex Sans',sans-serif;
-  font-size:14px;
-  padding:9px 11px;
-  border:1px solid var(--line-strong);
-  border-radius:8px;
-  background:var(--surface);
-  color:var(--ink);
-}
-.lock-card .reg-btn{width:100%;justify-content:center;margin-top:6px;}
-.lock-error{color:var(--brick);font-size:12.5px;margin-top:8px;min-height:16px;}
-.lock-hint{font-size:11.5px;color:var(--ink-soft);margin-top:14px;border-top:1px solid var(--line);padding-top:10px;}
-.reg-locked-btn{
-  font-family:'IBM Plex Sans',sans-serif;
-  font-size:12px;
-  padding:6px 11px;
-  border-radius:8px;
-  border:1px solid var(--line-strong);
-  background:var(--surface);
-  color:var(--ink-soft);
-  cursor:pointer;
-}
-.reg-locked-btn:hover{border-color:var(--brick);color:var(--brick);}
 </style>
 </head>
 <body>
 
-<div class="lock-overlay" id="lockOverlay">
-  <div class="lock-card">
-    <h2 id="lockTitle">Кириш</h2>
-    <div class="lock-sub" id="lockSub">Дастурга киришда давом этиш учун паролни киритинг.</div>
-    <form id="lockForm">
-      <div class="reg-field">
-        <label id="lockPassLabel">Парол</label>
-        <input type="password" id="lockPassInput" autocomplete="current-password" autofocus>
-      </div>
-      <div class="reg-field" id="lockConfirmWrap" style="display:none;">
-        <label>Паролни такрорланг</label>
-        <input type="password" id="lockConfirmInput" autocomplete="new-password">
-      </div>
-      <button type="submit" class="reg-btn" id="lockSubmitBtn">Кириш</button>
-      <div class="lock-error" id="lockError"></div>
-    </form>
-    <div class="lock-hint" id="lockHint"></div>
-  </div>
-</div>
-
-<div class="reg-root" id="regRoot" style="display:none;">
+<div class="reg-root" id="regRoot">
   <div class="reg-header">
     <div>
       <h1>Ички рўйхатга олинган ўқувчилар реестри</h1>
@@ -332,6 +263,7 @@ table.reg-table tr:hover td{background:#FCFAF3;}
     </div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
       <div class="reg-stamp" id="todayStamp"></div>
+      <button class="reg-btn secondary no-print" id="logoutBtn" style="font-size:11.5px;padding:5px 11px;">Чиқиш</button>
     </div>
   </div>
 
@@ -361,12 +293,6 @@ table.reg-table tr:hover td{background:#FCFAF3;}
       </select>
       <button class="reg-btn secondary" id="exportExcelBtn">Excel</button>
       <button class="reg-btn secondary" id="printBtn">PDF / Чоп этиш</button>
-      <button class="reg-btn secondary no-print" id="exportBackupBtn" title="Барча маълумотни файлга сақлаш (бошқа компьютерга кўчириш учун)">Заҳира (.json)</button>
-      <button class="reg-btn secondary no-print" id="importBackupBtn" title="Аввал сақланган заҳира файлини юклаш">Заҳирани юклаш</button>
-      <input type="file" id="importFileInput" accept="application/json" style="display:none;">
-      <button class="reg-locked-btn no-print" id="changePassBtn" title="Кириш паролини ўзгартириш">Паролни ўзгартириш</button>
-      <button class="reg-locked-btn no-print" id="lockNowBtn" title="Дастурни қулфлаш">Қулфлаш</button>
-      <button class="reg-btn danger no-print" id="deleteAllBtn" title="Фақат админ учун: бутун рўйхатни ўчириш">Рўйхатни ўчириш</button>
       <button class="reg-btn" id="addBtn">+ Янги ёзув</button>
     </div>
 
@@ -382,7 +308,6 @@ table.reg-table tr:hover td{background:#FCFAF3;}
             <th>Назорат тури</th>
             <th>Жавобгар</th>
             <th>Статус</th>
-            <th>Туман</th>
             <th class="no-print">Амаллар</th>
           </tr>
         </thead>
@@ -393,116 +318,6 @@ table.reg-table tr:hover td{background:#FCFAF3;}
   </div>
 </div>
 
-<script>
-(function(){
-  var HASH_KEY = 'ichkiRoyxatPassHash';
-  var SESSION_KEY = 'ichkiRoyxatAuthed';
-  var overlay = document.getElementById('lockOverlay');
-  var regRoot = document.getElementById('regRoot');
-  var form = document.getElementById('lockForm');
-  var passInput = document.getElementById('lockPassInput');
-  var confirmWrap = document.getElementById('lockConfirmWrap');
-  var confirmInput = document.getElementById('lockConfirmInput');
-  var errorEl = document.getElementById('lockError');
-  var titleEl = document.getElementById('lockTitle');
-  var subEl = document.getElementById('lockSub');
-  var hintEl = document.getElementById('lockHint');
-  var submitBtn = document.getElementById('lockSubmitBtn');
-  var passLabel = document.getElementById('lockPassLabel');
-
-  var isSetupMode = !localStorage.getItem(HASH_KEY);
-
-  async function sha256(text){
-    try{
-      if(window.crypto && window.crypto.subtle){
-        var enc = new TextEncoder().encode(text);
-        var buf = await window.crypto.subtle.digest('SHA-256', enc);
-        return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
-      }
-    }catch(e){}
-    var h = 0;
-    for(var i=0;i<text.length;i++){ h = (Math.imul(31,h) + text.charCodeAt(i)) | 0; }
-    return 'fb' + (h>>>0).toString(16);
-  }
-
-  function unlockApp(){
-    overlay.style.display = 'none';
-    regRoot.style.display = 'block';
-    document.dispatchEvent(new Event('app-unlocked'));
-  }
-
-  function showSetupUI(){
-    titleEl.textContent = 'Паролни ўрнатинг';
-    subEl.textContent = 'Дастур биринчи марта ишга туширилмоқда. Кейинги кираётганда сўраладиган паролни ўрнатинг ва уни хавфсиз жойда сақлаб қўйинг — паролни унутсангиз, уни автоматик тиклаб бўлмайди.';
-    confirmWrap.style.display = 'block';
-    passLabel.textContent = 'Янги парол';
-    submitBtn.textContent = 'Паролни сақлаш ва кириш';
-    hintEl.textContent = '';
-  }
-  function showLoginUI(){
-    titleEl.textContent = 'Дастур қулфланган';
-    subEl.textContent = 'Давом этиш учун паролни киритинг.';
-    confirmWrap.style.display = 'none';
-    passLabel.textContent = 'Парол';
-    submitBtn.textContent = 'Кириш';
-    hintEl.textContent = 'Эслатма: браузернинг "сайт маълумотларини тозалаш" (clear browsing data) тугмаси босилса, парол ҳам, рўйхатдаги барча ёзувлар ҳам ўчиб кетади — шунинг учун "Заҳира (.json)" файлини мунтазам сақлаб боринг.';
-  }
-
-  if(isSetupMode){ showSetupUI(); }
-  else if(sessionStorage.getItem(SESSION_KEY) === '1'){ unlockApp(); }
-  else { showLoginUI(); }
-
-  form.addEventListener('submit', async function(e){
-    e.preventDefault();
-    errorEl.textContent = '';
-    var pass = passInput.value;
-    if(isSetupMode){
-      var confirmPass = confirmInput.value;
-      if(pass.length < 4){ errorEl.textContent = 'Парол камида 4 та белгидан иборат бўлиши керак.'; return; }
-      if(pass !== confirmPass){ errorEl.textContent = 'Пароллар бир-бирига мос келмади.'; return; }
-      var hash = await sha256(pass);
-      localStorage.setItem(HASH_KEY, hash);
-      sessionStorage.setItem(SESSION_KEY, '1');
-      unlockApp();
-    } else {
-      var hash2 = await sha256(pass);
-      if(hash2 === localStorage.getItem(HASH_KEY)){
-        sessionStorage.setItem(SESSION_KEY, '1');
-        unlockApp();
-      } else {
-        errorEl.textContent = 'Парол нотўғри. Қайта уриниб кўринг.';
-        passInput.value = '';
-        passInput.focus();
-      }
-    }
-  });
-
-  window.__lockModule = {
-    sha256: sha256,
-    changePassword: async function(){
-      var oldPass = prompt('Эски паролни киритинг:');
-      if(oldPass === null) return;
-      var oldHash = await sha256(oldPass);
-      if(oldHash !== localStorage.getItem(HASH_KEY)){
-        alert('Эски парол нотўғри.');
-        return;
-      }
-      var newPass = prompt('Янги паролни киритинг (камида 4 та белги):');
-      if(newPass === null) return;
-      if(newPass.length < 4){ alert('Парол камида 4 та белгидан иборат бўлиши керак.'); return; }
-      var confirmNew = prompt('Янги паролни такрорланг:');
-      if(confirmNew !== newPass){ alert('Пароллар мос келмади.'); return; }
-      var newHash = await sha256(newPass);
-      localStorage.setItem(HASH_KEY, newHash);
-      alert('Парол муваффақиятли ўзгартирилди.');
-    },
-    lockNow: function(){
-      sessionStorage.removeItem(SESSION_KEY);
-      location.reload();
-    }
-  };
-})();
-</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -545,82 +360,41 @@ table.reg-table tr:hover td{background:#FCFAF3;}
     filterReasonSel.appendChild(o);
   });
 
-  var STORAGE_KEY = 'ichkiRoyxatData';
-
   function setSync(text, ok){
     var el = document.getElementById('syncStatus');
     el.textContent = text;
     el.style.color = ok===false ? '#8B4030' : '#3F6B4A';
   }
 
-  function defaultSeedData(){
-    return {
-      district: 'Тошкент шаҳри',
-      students: [
-        {
-          id: 's_seed_001',
-          regNumber: '001/2026',
-          fullName: 'Каримов Аҳмад Салимович',
-          school: '12-мактаб',
-          className: '8-А',
-          reason: "Ta'lim muassasalaridagi mashg'ulotlarga uzrli sabablarsiz kelmayotgan yoki muntazam ravishda qatnashmayotganlar",
-          controlType: 'Синф раҳбари назорати',
-          responsibleTeacher: 'Раҳимова Дилноза Ортиқовна',
-          status: 'Фаол',
-          measures: 'Ота-она билан суҳбат ўтказилди',
-          dischargeDate: '',
-          dischargeReason: '',
-          dischargedBy: '',
-          dateAdded: '2026-01-15T00:00:00.000Z',
-          notes: [
-            { date: '2026-01-15T00:00:00.000Z', author: 'Раҳимова Дилноза Ортиқовна', text: 'Дарсга қатнашиш яхшиланмоқда' }
-          ]
-        }
-      ]
-    };
-  }
-
-  function readStore(){
+  async function loadData(silent){
+    if(!silent) document.getElementById('regStatus').style.display = 'block';
     try{
-      var raw = localStorage.getItem(STORAGE_KEY);
-      if(raw) return JSON.parse(raw);
-      return defaultSeedData();
+      var res = await fetch('/api/data');
+      var parsed = await res.json();
+      students = parsed.students || [];
+      district = parsed.district || '';
+      setSync('✓ Сервер билан синхрон · ' + new Date().toLocaleTimeString('uz-UZ'), true);
     }catch(e){
-      return defaultSeedData();
+      setSync('⚠ Серверга уланиб бўлмади. Интернет / серверни текширинг.', false);
     }
-  }
-
-  function writeStore(){
-    try{
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ district: district, students: students }));
-      setSync('✓ Ушбу браузерда сақланди · ' + new Date().toLocaleTimeString('uz-UZ'), true);
-      return true;
-    }catch(e){
-      setSync('⚠ Сақлашда хатолик: хотира тўлган бўлиши мумкин.', false);
-      return false;
-    }
-  }
-
-  function loadData(){
-    document.getElementById('regStatus').style.display = 'block';
-    var parsed = readStore();
-    students = parsed.students || [];
-    district = parsed.district || '';
-    setSync('✓ Ушбу браузерда сақланган маълумот · ' + new Date().toLocaleTimeString('uz-UZ'), true);
     document.getElementById('districtInput').value = district;
     document.getElementById('regStatus').style.display = 'none';
     document.getElementById('regBody').style.display = 'block';
     render();
   }
 
-  function saveDistrict(){
-    writeStore();
+  async function saveDistrict(){
+    try{
+      await fetch('/api/district', {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({district: district})
+      });
+    }catch(e){ setSync('⚠ Сақлашда хатолик', false); }
   }
 
   document.getElementById('districtInput').addEventListener('change', function(e){
     district = e.target.value.trim();
     saveDistrict();
-    renderTable();
   });
 
   function filteredStudents(){
@@ -657,21 +431,6 @@ table.reg-table tr:hover td{background:#FCFAF3;}
       '<div class="reg-metric"><div class="num">'+thisMonth+'</div><div class="lbl">Шу ойда қўшилган</div></div>';
   }
 
-  function uid(){
-    return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
-  }
-  function nextRegNumber(){
-    var year = new Date().getFullYear();
-    var maxNum = 0;
-    students.forEach(function(s){
-      if(s.regNumber){
-        var num = parseInt(String(s.regNumber).split('/')[0], 10);
-        if(!isNaN(num) && num > maxNum) maxNum = num;
-      }
-    });
-    return String(maxNum + 1).padStart(3,'0') + '/' + year;
-  }
-
   function esc(str){
     var d = document.createElement('div');
     d.textContent = str==null? '' : str;
@@ -699,7 +458,6 @@ table.reg-table tr:hover td{background:#FCFAF3;}
         '<td>'+esc(s.controlType)+'</td>' +
         '<td>'+esc(s.responsibleTeacher)+'</td>' +
         '<td><span class="reg-badge '+(s.status==='Фаол'?'active':'closed')+'">'+esc(s.status)+'</span></td>' +
-        '<td>'+esc(district)+'</td>' +
         '<td class="no-print"><div class="reg-row-actions">' +
           '<button class="reg-icon-btn" data-view="'+s.id+'">Кўриш</button>' +
           '<button class="reg-icon-btn" data-edit="'+s.id+'">Таҳрир</button>' +
@@ -825,33 +583,24 @@ table.reg-table tr:hover td{background:#FCFAF3;}
       };
       try{
         if(editingId){
+          var res = await fetch('/api/students/'+editingId, {
+            method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+          });
+          var updated = await res.json();
           var idx = students.findIndex(function(x){return x.id===editingId;});
-          if(idx!==-1) Object.assign(students[idx], payload);
+          if(idx!==-1) students[idx] = updated;
         } else {
-          var created = {
-            id: uid(),
-            regNumber: nextRegNumber(),
-            fullName: payload.fullName || '',
-            school: payload.school || '',
-            className: payload.className || '',
-            status: 'Фаол',
-            reason: payload.reason || '',
-            controlType: payload.controlType || '',
-            responsibleTeacher: payload.responsibleTeacher || '',
-            measures: payload.measures || '',
-            dateAdded: new Date().toISOString(),
-            dischargeDate: null,
-            dischargeReason: '',
-            dischargedBy: '',
-            notes: []
-          };
+          var res2 = await fetch('/api/students', {
+            method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+          });
+          var created = await res2.json();
           students.push(created);
         }
-        writeStore();
+        setSync('✓ Сақланди · ' + new Date().toLocaleTimeString('uz-UZ'), true);
         render();
         closeOverlay();
       }catch(err){
-        alert('Сақлашда хатолик юз берди. Қайта уриниб кўринг.');
+        alert('Серверга уланиб бўлмади. Интернет / серверни текшириб, қайта уриниб кўринг.');
       }
     });
   }
@@ -923,14 +672,20 @@ table.reg-table tr:hover td{background:#FCFAF3;}
       var text = textEl.value.trim();
       if(!text) return;
       try{
-        s.notes = s.notes || [];
-        s.notes.push({ date: new Date().toISOString(), author: authorEl.value.trim(), text: text });
-        writeStore();
+        var res = await fetch('/api/students/'+s.id+'/notes', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ author: authorEl.value.trim(), text: text })
+        });
+        var updated = await res.json();
+        s.notes = updated.notes;
+        var idx = students.findIndex(function(x){return x.id===s.id;});
+        if(idx!==-1) students[idx] = updated;
         textEl.value = '';
         authorEl.value = '';
         renderNotes();
+        setSync('✓ Сақланди · ' + new Date().toLocaleTimeString('uz-UZ'), true);
       }catch(err){
-        alert('Сақлашда хатолик юз берди.');
+        alert('Серверга уланиб бўлмади.');
       }
     });
   }
@@ -968,30 +723,48 @@ table.reg-table tr:hover td{background:#FCFAF3;}
       var dischargeDate = fd.get('dischargeDate') || todayVal;
       var dischargedBy = fd.get('dischargedBy');
       try{
-        Object.assign(s, { status:'Чиқарилган', dischargeReason: reason, dischargeDate: dischargeDate, dischargedBy: dischargedBy });
-        s.notes = s.notes || [];
-        s.notes.push({ date: new Date().toISOString(), author: dischargedBy || 'Маъмурият', text: 'Ички рўйхатдан чиқарилди. Сабаб: ' + reason });
-        writeStore();
+        var res = await fetch('/api/students/'+s.id, {
+          method:'PUT', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ status:'Чиқарилган', dischargeReason: reason, dischargeDate: dischargeDate, dischargedBy: dischargedBy })
+        });
+        var updated = await res.json();
+        var res2 = await fetch('/api/students/'+s.id+'/notes', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ author: dischargedBy || 'Маъмурият', text: 'Ички рўйхатдан чиқарилди. Сабаб: ' + reason })
+        });
+        var updated2 = await res2.json();
+        var idx = students.findIndex(function(x){return x.id===s.id;});
+        if(idx!==-1) students[idx] = updated2;
+        setSync('✓ Сақланди · ' + new Date().toLocaleTimeString('uz-UZ'), true);
         render();
         closeOverlay();
       }catch(err){
-        alert('Сақлашда хатолик юз берди.');
+        alert('Серверга уланиб бўлмади.');
       }
     });
   }
 
-  function reinstateStudent(id){
+  async function reinstateStudent(id){
     var s = students.find(function(x){return x.id===id;});
     if(!s) return;
     if(!confirm(s.fullName+' — ушбу ўқувчини қайта фаол назоратга тиклайсизми?')) return;
     try{
-      s.status = 'Фаол';
-      s.notes = s.notes || [];
-      s.notes.push({ date: new Date().toISOString(), author:'', text:'Қайта фаол назоратга тикланди.' });
-      writeStore();
+      var res = await fetch('/api/students/'+id, {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ status:'Фаол' })
+      });
+      await res.json();
+      var res2 = await fetch('/api/students/'+id+'/notes', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ author:'', text:'Қайта фаол назоратга тикланди.' })
+      });
+      var updated2 = await res2.json();
+      var idx = students.findIndex(function(x){return x.id===id;});
+      if(idx!==-1) students[idx] = updated2;
+      setSync('✓ Сақланди · ' + new Date().toLocaleTimeString('uz-UZ'), true);
       render();
     }catch(err){
-      alert('Сақлашда хатолик юз берди.');
+      alert('Серверга уланиб бўлмади.');
     }
   }
 
@@ -1023,112 +796,24 @@ table.reg-table tr:hover td{background:#FCFAF3;}
     XLSX.writeFile(wb, 'ichki_royxat_' + new Date().toISOString().slice(0,10) + '.xlsx');
   }
 
-  function exportBackup(){
-    var payload = { district: district, students: students, exportedAt: new Date().toISOString() };
-    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = 'ichki_royxat_zahira_' + new Date().toISOString().slice(0,10) + '.json';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }
-
-  function importBackup(file){
-    var reader = new FileReader();
-    reader.onload = function(){
-      try{
-        var parsed = JSON.parse(reader.result);
-        if(!parsed || !Array.isArray(parsed.students)) throw new Error('invalid');
-        if(!confirm('Ушбу файлдаги маълумот ҳозирги рўйхатнинг ЎРНИГА ёзилади. Давом этасизми?')) return;
-        students = parsed.students;
-        district = parsed.district || '';
-        writeStore();
-        document.getElementById('districtInput').value = district;
-        render();
-        alert('Заҳира муваффақиятли юкланди.');
-      }catch(e){
-        alert('Файлни ўқиб бўлмади. Файл тўғри заҳира (.json) файли эканлигига ишонч ҳосил қилинг.');
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  var ADMIN_HASH_KEY = 'ichkiRoyxatAdminHash';
-
-  async function deleteAllList(){
-    var existingHash = localStorage.getItem(ADMIN_HASH_KEY);
-
-    // Агар админ пароли ҳали ўрнатилмаган бўлса — уни бир марта ўрнатиш талаб қилинади
-    if(!existingHash){
-      var setupOk = confirm('Рўйхатни ўчириш вазифаси фақат админга тегишли. Сиз ҳали админ паролини ўрнатмагансиз. Ҳозир ўрнатасизми?');
-      if(!setupOk) return;
-      var p1 = prompt('Янги админ паролини киритинг (камида 4 та белги):');
-      if(p1 === null) return;
-      if(p1.length < 4){ alert('Парол камида 4 та белгидан иборат бўлиши керак.'); return; }
-      var p2 = prompt('Админ паролини такрорланг:');
-      if(p2 !== p1){ alert('Пароллар бир-бирига мос келмади.'); return; }
-      existingHash = await window.__lockModule.sha256(p1);
-      localStorage.setItem(ADMIN_HASH_KEY, existingHash);
-      alert('Админ пароли сақланди. Бундан кейин рўйхатни ўчириш учун шу паролдан фойдаланинг.');
-    }
-
-    var enteredPass = prompt('Рўйхатни ўчириш учун админ паролини киритинг:');
-    if(enteredPass === null) return;
-    var enteredHash = await window.__lockModule.sha256(enteredPass);
-    if(enteredHash !== existingHash){
-      alert('Админ пароли нотўғри. Рўйхатни ўчириш рад этилди.');
-      return;
-    }
-
-    if(students.length === 0){ alert('Рўйхат аллақачон бўш.'); return; }
-
-    var confirmText = prompt(
-      'ДИҚҚАТ: Бу амал рўйхатдаги БАРЧА (' + students.length + ' та) ёзувни бутунлай ўчиради. Буни ортга қайтариб бўлмайди!\n\n' +
-      'Давом этиш учун катта ҳарфлар билан "ЎЧИРИШ" деб ёзинг:'
-    );
-    if(confirmText !== 'ЎЧИРИШ'){ alert('Бекор қилинди: тасдиқлаш матни тўғри киритилмади.'); return; }
-
-    try{
-      students = [];
-      writeStore();
-      render();
-      alert('Рўйхат муваффақиятли ва бутунлай ўчирилди.');
-    }catch(err){
-      alert('Ўчиришда хатолик юз берди.');
-    }
-  }
-
-  document.getElementById('deleteAllBtn').addEventListener('click', deleteAllList);
   document.getElementById('addBtn').addEventListener('click', function(){ openForm(null); });
   document.getElementById('searchInput').addEventListener('input', renderTable);
   document.getElementById('filterReason').addEventListener('change', renderTable);
   document.getElementById('filterStatus').addEventListener('change', renderTable);
   document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
   document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
-  document.getElementById('exportBackupBtn').addEventListener('click', exportBackup);
-  document.getElementById('importBackupBtn').addEventListener('click', function(){
-    document.getElementById('importFileInput').click();
-  });
-  document.getElementById('importFileInput').addEventListener('change', function(e){
-    var file = e.target.files[0];
-    if(file) importBackup(file);
-    e.target.value = '';
-  });
-  document.getElementById('changePassBtn').addEventListener('click', function(){
-    if(window.__lockModule) window.__lockModule.changePassword();
-  });
-  document.getElementById('lockNowBtn').addEventListener('click', function(){
-    if(window.__lockModule) window.__lockModule.lockNow();
+  document.getElementById('logoutBtn').addEventListener('click', async function(){
+    await fetch('/api/logout', { method:'POST' });
+    window.location.href = '/login';
   });
 
-  if(document.getElementById('regRoot').style.display !== 'none'){
-    loadData();
-  } else {
-    document.addEventListener('app-unlocked', loadData, { once: true });
-  }
+  loadData();
+
+  // Бошқа фойдаланувчилар киритган янги маълумотларни кўриш учун вақти-вақти билан янгилаб туради
+  setInterval(function(){
+    if(!modalOpen) loadData(true);
+  }, 8000);
+  window.addEventListener('focus', function(){ if(!modalOpen) loadData(true); });
 })();
 </script>
 </body>
